@@ -14,16 +14,16 @@ The project brings together applied computer vision, temporal data processing, i
 | --- | --- |
 | Video ingestion and region selection | Local video decoding with OpenCV and an adjustable region of interest. |
 | Automated pedestrian detection | YOLO bounding-box proposals sampled at approximately 10 frames per second. |
-| Multi-object tracking | Motion prediction, transient coarse color descriptors and one-to-one assignment connect detections across frames. |
+| Multi-object tracking | Robust short-window motion prediction, a bounded appearance memory, and global one-to-one assignment with an explicit unmatched option connect detections across frames. |
 | Backward temporal refinement | Once a track becomes sufficiently established, earlier low-confidence proposals are revisited to recover candidate intervals missed during initial detection. |
-| Human-in-the-loop annotation | A desktop review interface enables interval corrections, candidate additions, duplicate merging, exclusions and customizable labels. |
+| Human-in-the-loop annotation | A desktop review interface enables frame stepping, one-click boundary correction, candidate quality summaries, additions, duplicate merging, exclusions and customizable labels. |
 | Structured data export | Confirmed intervals are written into an independent ELAN EAF document with validation and protection against overwriting the original. |
 
 ## Why backward refinement matters
 
 A detector may only identify a moving object reliably after it is clearly visible. Using that first high-confidence detection as the beginning of a track can therefore introduce systematic timing errors. This toolkit revisits earlier unassigned proposals within a bounded time window, using reverse motion prediction and appearance consistency to recover the earlier portion of the trajectory when supporting evidence exists.
 
-Ambiguous proposals are rejected instead of forcing a match. Timing estimates remain editable and require human review.
+Ambiguous alternatives are rejected rather than forcing a match, including cases where two tracks compete for a recovered proposal. The interface displays how many preceding points were recovered and the largest temporal gap, making uncertain intervals easier to review. Timing estimates remain editable and require human review.
 
 ## System architecture
 
@@ -68,17 +68,22 @@ python app.py
 
 ## Validation and limitations
 
-Run `python -m unittest -v` after installing the dependencies. The synthetic regression suite verifies backward extension, incompatible and ambiguous proposal rejection, one-to-one association, and safe EAF export. No measured real-video accuracy or time-saving percentage is claimed. Actual detector performance, native Windows GUI operation, and suitability for a particular annotation task must be validated on the intended dataset.
+Run `python -m unittest -v` after installing the dependencies. The 13 synthetic regression tests verify backward extension, appearance and ambiguity rejection, one-to-one association, low-confidence suppression, occlusion handling, descriptor retirement, timing quality, controlled vocabulary and safe EAF export. No measured real-video accuracy or time-saving percentage is claimed. Actual detector performance, native Windows GUI operation, and suitability for a particular annotation task must be validated on the intended dataset.
 
 ## Data handling
 
-Video processing is performed locally. Coarse appearance descriptors are temporary and do not implement facial recognition, cross-video identification, or a persistent appearance database. Serialized tracks contain bounding-box coordinates, times and detector confidence values; keep any real sessions and recordings in authorized local storage.
+Video processing is performed locally. Coarse appearance descriptors are temporary and do not implement facial recognition, cross-video identification, or a persistent appearance database. Serialized tracks contain bounding-box coordinates, times and detector confidence values, together with non-semantic track quality summaries in session rows; keep any real sessions and recordings in authorized local storage.
 
 This public repository contains generic source code and synthetic tests. It does not contain study-specific coding definitions, recordings, real annotations, participant information or model weights. Customize labels locally. Check institutional approval and dependency/model licenses before using the tool.
 
 ## Development
 
 The public edition is maintained as an evolving research-engineering project. Changes to the detection, tracking, review, and export pipeline are documented in the repository's commit history.
+
+| Version | Changes |
+| --- | --- |
+| 0.1 | Local detection, temporal association, backward proposal recovery, human review and EAF export. |
+| 0.2 | Bounded recent appearance memory, robust velocity estimation, global unmatched-aware association, conservative joint backward matching, frame-level review controls, quality metadata and expanded tests. |
 
 **Technology stack:** Python · Ultralytics YOLO · OpenCV · SciPy · NumPy · Tkinter · ELAN EAF / XML
 

@@ -71,7 +71,7 @@ def scan_video(video, roi, progress):
             b = min(round(n/fps*1000),p[-1][0]+interval) if n else p[-1][0]+interval
             if b <= a:
                 continue
-            rows.append(dict(track_id=int(ident),start_ms=a,end_ms=b,label="",status="REVIEW"))
+            rows.append(dict(track_id=int(ident),start_ms=a,end_ms=b,label="",status="REVIEW",quality=tracker.quality(ident)))
         rows.sort(key=lambda r:(r["start_ms"],r["track_id"]))
         return rows,{str(r["track_id"]):tracks[str(r["track_id"])] for r in rows}
     finally:

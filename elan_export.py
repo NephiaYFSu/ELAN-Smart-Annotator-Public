@@ -59,10 +59,12 @@ def export_eaf(template, out, rows, prefix="T"):
             last = max(j for j,e in enumerate(root) if e.tag=="TIER")
             root.insert(last+1,tier)
             tiers[name] = tier
-        if r["status"]!="APPROVED":
-            continue
+        if tier.get("PARENT_REF") or tier.get("LINGUISTIC_TYPE_REF") != base.get("LINGUISTIC_TYPE_REF"):
+            raise ValueError(f"{name} has a different tier type or parent.")
         if tier.findall("ANNOTATION"):
             raise ValueError(f"{name} already contains annotations.")
+        if r["status"]!="APPROVED":
+            continue
         a,b = int(r["start_ms"]),int(r["end_ms"])
         label = r["label"].strip()
         if a<0 or b<=a or not label:

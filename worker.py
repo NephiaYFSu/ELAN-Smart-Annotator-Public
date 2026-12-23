@@ -12,11 +12,15 @@ def video_reader(path):
             ok,data=cap.read()
             if not ok:send('frame_end',t);return
             h,w=data.shape[:2]; scale=min(1,680/w,340/h)
+            fps=cap.get(cv2.CAP_PROP_FPS)
+            reported=cap.get(cv2.CAP_PROP_POS_MSEC)
+            actual=round(reported) if reported>0 or t==0 else int(t)
+            frame_ms=max(1,round(1000/fps)) if fps>0 else 40
             new_w,new_h=max(1,int(w*scale)),max(1,int(h*scale))
             data=cv2.resize(data,(new_w,new_h))
             ok,jpeg=cv2.imencode('.jpg',data,[cv2.IMWRITE_JPEG_QUALITY,90])
             if not ok: raise ValueError('Cannot encode preview')
-            send('frame',dict(t=t,w=w,h=h,width=new_w,height=new_h,image=base64.b64encode(jpeg).decode('ascii')))
+            send('frame',dict(t=t,decoded_ms=actual,frame_ms=frame_ms,w=w,h=h,width=new_w,height=new_h,image=base64.b64encode(jpeg).decode('ascii')))
         frame(0)
         for line in sys.stdin:
             try:frame(int(line.strip()))
