@@ -1,31 +1,89 @@
-# ELAN Smart Annotator — public edition
+# ELAN Smart Annotator
 
-A local, human-in-the-loop video annotation toolkit for research and data-labeling workflows. It proposes pedestrian tracks, supports manual review, and exports approved custom labels into ELAN's EAF format.
+**A privacy-conscious computer vision toolkit that converts unstructured video into reviewable, time-aligned annotation candidates.**
 
-## Pipeline
+ELAN Smart Annotator is a Python desktop application developed to reduce repetitive work in video-based research and data annotation. Rather than treating model predictions as ground truth, the application combines automated detection and trajectory reconstruction with human quality control, so that raw video can be turned into structured, auditable annotation data.
 
-1. **Detection:** sample video at approximately 10 frames per second, optionally inside a user-selected region. YOLO proposes pedestrian bounding boxes.
-2. **Track association:** predict motion, compare transient coarse color histograms, and use one-to-one global assignment. No facial recognition, persistent appearance database, or cross-video linkage.
-3. **Backward refinement:** after a track has three detections, search up to 2.5 seconds of preceding unassigned low-confidence proposals using reverse motion and appearance consistency. Reject ambiguous alternatives. Recover earlier *candidate* timing when evidence exists, not unseen frames.
-4. **Review:** preview tracks, adjust interval boundaries, add a missed candidate, merge duplicates, exclude false positives, or supply a custom label. Approve only after verifying the footage.
-5. **Export:** write an independent EAF file with one approved interval per tier. Unreviewed intervals reserve empty tiers; the original EAF is never overwritten.
+The project brings together applied computer vision, temporal data processing, interaction design, and research-oriented software engineering in an end-to-end workflow.
 
-## Windows quick start
+[Download the latest source code](https://github.com/NephiaYFSu/ELAN-Smart-Annotator-Public/archive/refs/heads/main.zip) · [View development history](https://github.com/NephiaYFSu/ELAN-Smart-Annotator-Public/commits/main/)
 
-- Install Python 3.10+ and download/extract the repository ZIP.
-- Run `Start_Windows.bat`. The first run installs dependencies; the first scan may obtain YOLO weights. For offline use, obtain the approved `yolo11n.pt` model beforehand and place it in the application folder. The software processes footage locally.
-- Pick a video, select the region or use the full image, and scan. Use the preview and candidate table to review timing and enter your own labels.
-- Supply a blank ELAN EAF template with an independent, time-alignable first tier (e.g. T1), then enter the corresponding prefix and choose a new output file. If the template defines a controlled vocabulary, the approved label must be present in it.
-- Session files are saved alongside the video; keep them in appropriate local storage.
+## What it does
 
-## Privacy and scope
+| Capability | Implementation |
+| --- | --- |
+| Video ingestion and region selection | Local video decoding with OpenCV and an adjustable region of interest. |
+| Automated pedestrian detection | YOLO bounding-box proposals sampled at approximately 10 frames per second. |
+| Multi-object tracking | Motion prediction, transient coarse color descriptors and one-to-one assignment connect detections across frames. |
+| Backward temporal refinement | Once a track becomes sufficiently established, earlier low-confidence proposals are revisited to recover candidate intervals missed during initial detection. |
+| Human-in-the-loop annotation | A desktop review interface enables interval corrections, candidate additions, duplicate merging, exclusions and customizable labels. |
+| Structured data export | Confirmed intervals are written into an independent ELAN EAF document with validation and protection against overwriting the original. |
 
-The repository contains generic source code and synthetic tests only. It does not contain any study-specific codebook, recordings, real annotations, participant information, or model weights. Customize labels locally. The public edition is not a drop-in replacement for any private research protocol.
+## Why backward refinement matters
 
-The coarse appearance descriptor is held in memory during the scan; serialized tracks contain bounding-box coordinates, times and confidence values only. Keep even these outputs private when they derive from real footage. Obtain institutional and participant permissions before applying the tool to research data. The detector's suggestions are not ground truth or an automatic measurement.
+A detector may only identify a moving object reliably after it is clearly visible. Using that first high-confidence detection as the beginning of a track can therefore introduce systematic timing errors. This toolkit revisits earlier unassigned proposals within a bounded time window, using reverse motion prediction and appearance consistency to recover the earlier portion of the trajectory when supporting evidence exists.
 
-## Validation
+Ambiguous proposals are rejected instead of forcing a match. Timing estimates remain editable and require human review.
 
-Run `python -m unittest -v` after installing the dependencies. Synthetic tests verify backward extension, rejection of incompatible and ambiguous proposals, one-to-one assignment, and EAF safety. Actual detection accuracy and GUI operation on Windows have not yet been independently validated. Sampling, occlusions, missed proposals and crossing people can cause timing errors; human correction is required.
+## System architecture
 
-Dependencies include Ultralytics YOLO, OpenCV, SciPy, NumPy, Pillow and Tkinter. Check dependency/model licenses and institutional policy.
+```mermaid
+flowchart LR
+    A[Local video] --> B[ROI and frame sampling]
+    B --> C[YOLO detections]
+    C --> D[Temporal association]
+    D --> E[Backward refinement]
+    E --> F[Candidate tracks]
+    F --> G[Human review]
+    G --> H[Validated EAF export]
+    G --> I[Local session record]
+```
+
+| Component | Responsibility |
+| --- | --- |
+| `scan.py` | Detection, frame sampling and session serialization |
+| `tracking.py` | Motion/appearance association and backward refinement |
+| `worker.py` | Isolated scanning and preview subprocesses |
+| `app.py` | Region selection, playback and candidate review |
+| `elan_export.py` | EAF tier construction, controlled-vocabulary validation and safe export |
+| `test_toolkit.py` | Deterministic synthetic regression tests |
+
+## Getting started
+
+1. Download and extract the [repository ZIP](https://github.com/NephiaYFSu/ELAN-Smart-Annotator-Public/archive/refs/heads/main.zip).
+2. On Windows, install Python 3.10+ and run `Start_Windows.bat`. The first run installs dependencies; the first scan may obtain YOLO weights.
+3. For an offline scan, obtain an approved `yolo11n.pt` model beforehand and place it in the application folder. 
+4. Choose a local video. Select a region or use the full image and start scanning.
+5. Review the proposed intervals, correct their boundaries and apply custom labels. Approve only after inspecting the footage.
+6. Select a blank ELAN EAF template with an independent, time-alignable first tier (for example **T1**) and specify its tier prefix. Export to a new file. If the template defines a controlled vocabulary, each approved label must be present in that vocabulary.
+
+For manual setup on an environment with Tkinter available:
+
+```bash
+python -m venv .venv
+# Activate the virtual environment before installing dependencies.
+python -m pip install -r requirements.txt
+python app.py
+```
+
+## Validation and limitations
+
+Run `python -m unittest -v` after installing the dependencies. The synthetic regression suite verifies backward extension, incompatible and ambiguous proposal rejection, one-to-one association, and safe EAF export. No measured real-video accuracy or time-saving percentage is claimed. Actual detector performance, native Windows GUI operation, and suitability for a particular annotation task must be validated on the intended dataset.
+
+## Data handling
+
+Video processing is performed locally. Coarse appearance descriptors are temporary and do not implement facial recognition, cross-video identification, or a persistent appearance database. Serialized tracks contain bounding-box coordinates, times and detector confidence values; keep any real sessions and recordings in authorized local storage.
+
+This public repository contains generic source code and synthetic tests. It does not contain study-specific coding definitions, recordings, real annotations, participant information or model weights. Customize labels locally. Check institutional approval and dependency/model licenses before using the tool.
+
+## Development
+
+The public edition is maintained as an evolving research-engineering project. Changes to the detection, tracking, review, and export pipeline are documented in the repository's commit history.
+
+**Technology stack:** Python · Ultralytics YOLO · OpenCV · SciPy · NumPy · Tkinter · ELAN EAF / XML
+
+---
+
+**中文简介**
+
+一个面向视频研究与结构化标注场景的本地计算机视觉辅助工具。通过自动检测、跨帧轨迹关联和反向时间追踪生成候选数据，支持人工审核、时间边界修正、自定义标签及 ELAN 格式导出，在提高处理效率的同时保留研究人员的判断与质量控制。
